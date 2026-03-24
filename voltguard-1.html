@@ -142,7 +142,7 @@
     .bill-card .big-num{font-size:44px;}
     .bill-card .bill-sub{font-size:13px;color:rgba(255,255,255,0.8);margin-top:4px;font-weight:600;}
     .budget-bar-wrap{background:#e8e8e8;border-radius:8px;height:10px;overflow:hidden;margin-bottom:6px;}
-    .budget-bar{height:100%;background:linear-gradient(90deg,#F5A623,#E07B00);border-radius:8px;width:89%;}
+    .budget-bar{height:100%;background:linear-gradient(90deg,#F5A623,#E07B00);border-radius:8px;transition:width 0.4s ease;}
     .budget-bar-labels{display:flex;justify-content:space-between;font-size:11px;color:#999;}
     .budget-bar-labels span:nth-child(2){color:#555;font-weight:700;}
     .tab-toggle{display:flex;background:#f5f5f5;border-radius:12px;padding:4px;gap:4px;margin-bottom:16px;}
@@ -560,12 +560,17 @@
         <div class="big-num bill-num">₱ 42.8</div>
         <div class="bill-sub">You Used 23.23 KW/H</div>
       </div>
+      <!-- Budget card — all dynamic values have IDs -->
       <div class="card">
         <div style="font-weight:700;font-size:15px;color:#1A1A1A;margin-bottom:10px;">Budget Status</div>
-        <div style="font-size:38px;font-weight:900;color:#1A1A1A;line-height:1;">89%</div>
-        <div style="font-size:12px;color:#555;margin-bottom:12px;margin-top:2px;">of ₱ 2,500 monthly limit</div>
-        <div class="budget-bar-wrap"><div class="budget-bar"></div></div>
-        <div class="budget-bar-labels"><span>₱ 0</span><span>₱ 2,225 used</span><span>₱ 2,500</span></div>
+        <div style="font-size:38px;font-weight:900;color:#1A1A1A;line-height:1;" id="home-budget-pct">89%</div>
+        <div style="font-size:12px;color:#555;margin-bottom:12px;margin-top:2px;">of <span id="home-budget-limit">₱ 2,500</span> monthly limit</div>
+        <div class="budget-bar-wrap"><div class="budget-bar" id="home-budget-bar" style="width:89%"></div></div>
+        <div class="budget-bar-labels">
+          <span>₱ 0</span>
+          <span id="home-budget-used">₱ 2,225 used</span>
+          <span id="home-budget-limit-end">₱ 2,500</span>
+        </div>
       </div>
       <div class="card" style="padding:18px 16px;">
         <div style="font-weight:800;font-size:15px;color:#1A1A1A;margin-bottom:14px;">Usage History</div>
@@ -879,6 +884,25 @@
 </div><!-- /app -->
 
 <script>
+// ── GLOBAL APP STATE ──────────────────────────────────────────────────────────
+// Single source of truth for budget and rate
+const appState = {
+  budget: 2500,       // monthly budget in PHP
+  rate: 9.50,         // electricity rate per kWh
+  usedAmount: 2225,   // simulated used amount (fixed for demo)
+};
+
+// Re-renders the Home budget card from appState
+function refreshHomeBudget() {
+  const { budget, usedAmount } = appState;
+  const pct = Math.min(100, Math.round((usedAmount / budget) * 100));
+  document.getElementById('home-budget-pct').textContent = pct + '%';
+  document.getElementById('home-budget-limit').textContent = '₱ ' + budget.toLocaleString();
+  document.getElementById('home-budget-limit-end').textContent = '₱ ' + budget.toLocaleString();
+  document.getElementById('home-budget-used').textContent = '₱ ' + usedAmount.toLocaleString() + ' used';
+  document.getElementById('home-budget-bar').style.width = pct + '%';
+}
+
 // ── AUTH STATE ────────────────────────────────────────────────────────────────
 let currentUser = null;
 
@@ -895,7 +919,6 @@ function showSignup(){
 // ── METER CODE FORMAT ─────────────────────────────────────────────────────────
 function formatMeterCode(input) {
   let val = input.value.toUpperCase().replace(/[^A-Z0-9\-]/g, '');
-  // Auto-insert VG- prefix
   if (val.length > 0 && !val.startsWith('VG')) {
     if (val.startsWith('V') && val.length === 1) {
       // keep typing
@@ -925,9 +948,7 @@ function doLogin(){
   if(!pass){ document.getElementById('login-pass-err').classList.add('show'); document.getElementById('login-pass').classList.add('error'); ok=false; }
   if(!ok) return;
   currentUser = { name:'Juan dela Cruz', email, meterId:'VG-A1B2C3D4' };
-  showLoginLoading(() => {
-    enterApp();
-  });
+  showLoginLoading(() => { enterApp(); });
 }
 
 // ── LOGIN LOADING SEQUENCE ─────────────────────────────────────────────────────
@@ -935,22 +956,16 @@ function showLoginLoading(callback) {
   const screen = document.getElementById('login-loading-screen');
   const statusEl = document.getElementById('ll-status-text');
   const progressEl = document.getElementById('ll-progress');
-
-  // Hide login, show loading
   document.getElementById('screen-login').classList.remove('active');
   screen.classList.add('active');
-
-  // Reset progress
   progressEl.style.transition = 'none';
   progressEl.style.width = '0%';
-
   const steps = [
     { text: 'Connecting to meter...', progress: 20, delay: 0 },
     { text: 'Authenticating account...', progress: 50, delay: 700 },
     { text: 'Syncing live data...', progress: 80, delay: 1400 },
     { text: 'Almost ready!', progress: 100, delay: 2000 },
   ];
-
   steps.forEach(({ text, progress, delay }) => {
     setTimeout(() => {
       statusEl.textContent = text;
@@ -958,11 +973,7 @@ function showLoginLoading(callback) {
       progressEl.style.width = progress + '%';
     }, delay);
   });
-
-  setTimeout(() => {
-    screen.classList.remove('active');
-    callback();
-  }, 2600);
+  setTimeout(() => { screen.classList.remove('active'); callback(); }, 2600);
 }
 
 // ── SIGNUP ─────────────────────────────────────────────────────────────────
@@ -989,14 +1000,11 @@ function signupStep1Next(){
   signupGoStep(2);
 }
 function signupStep2Next(){
-  // Validate meter code
   const meterCode = document.getElementById('su-meter-code').value.trim().toUpperCase();
   const meterErrEl = document.getElementById('su-meter-err');
   const meterInput = document.getElementById('su-meter-code');
   meterErrEl.classList.remove('show');
   meterInput.classList.remove('error');
-
-  // Must match pattern VG-XXXXXXXX (8 chars after VG-)
   const meterPattern = /^VG-[A-Z0-9]{8}$/;
   if (!meterPattern.test(meterCode)) {
     meterErrEl.classList.add('show');
@@ -1004,7 +1012,6 @@ function signupStep2Next(){
     meterInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
     return;
   }
-
   signupData.meterId  = meterCode;
   signupData.address  = document.getElementById('su-address').value.trim();
   signupData.budget   = document.getElementById('su-budget').value||'2500';
@@ -1030,6 +1037,10 @@ function verifyOtp(){
     const meterId = signupData.meterId || 'VG-A1B2C3D4';
     currentUser={name:signupData.name, email:signupData.email, meterId};
 
+    // Apply signup budget/rate to appState
+    if(signupData.budget) appState.budget = Number(signupData.budget);
+    if(signupData.rate)   appState.rate   = parseFloat(signupData.rate);
+
     // Update account display
     document.getElementById('acc-display-name').textContent=currentUser.name;
     document.getElementById('acc-email-display').textContent=currentUser.email;
@@ -1037,14 +1048,11 @@ function verifyOtp(){
     document.getElementById('email-val').textContent=currentUser.email;
     document.getElementById('meter-val').textContent=meterId;
     document.getElementById('acc-meter-badge').textContent='📟 '+meterId;
-    if(signupData.budget) document.getElementById('budget-val').textContent='₱ '+Number(signupData.budget).toLocaleString();
-    if(signupData.rate) document.getElementById('rate-val').textContent='₱ '+parseFloat(signupData.rate).toFixed(2)+' / kWh';
+    document.getElementById('budget-val').textContent='₱ '+appState.budget.toLocaleString();
+    document.getElementById('rate-val').textContent='₱ '+appState.rate.toFixed(2)+' / kWh';
 
-    // Show loading then enter app
     document.getElementById('screen-signup').classList.remove('active');
-    showLoginLoading(() => {
-      enterApp();
-    });
+    showLoginLoading(() => { enterApp(); });
   } else {
     document.getElementById('otp-err').classList.add('show');
     ['otp1','otp2','otp3','otp4','otp5','otp6'].forEach(id=>{
@@ -1059,10 +1067,14 @@ function enterApp(){
   document.getElementById('screen-signup').classList.remove('active');
   document.getElementById('login-loading-screen').classList.remove('active');
   document.getElementById('main-app').style.display='block';
+  refreshHomeBudget();
   drawChart('today'); renderDevices(); renderTips(); startLiveKw();
 }
 function doSignOut(){
   currentUser=null;
+  // Reset state to defaults on sign out
+  appState.budget = 2500;
+  appState.rate = 9.50;
   document.getElementById('main-app').style.display='none';
   document.getElementById('login-email').value='';
   document.getElementById('login-pass').value='';
@@ -1172,7 +1184,7 @@ function addDevice(){
   const room=document.getElementById('inp-room').value.trim()||'Home';
   const hours=parseFloat(document.getElementById('inp-hours').value)||4;
   const kwh=parseFloat((watts*hours/1000).toFixed(2));
-  const cost=Math.round(kwh*9.5);
+  const cost=Math.round(kwh*appState.rate);
   devices.push({id:nextId++,name:name.toUpperCase(),brand,icon:t.icon,room,watts,hours,kwh,cost,on:true});
   closeModal(); renderDevices();
 }
@@ -1298,7 +1310,14 @@ const fieldConfig = {
     prefix: '₱',
     getCurrent: () => document.getElementById('budget-val').textContent,
     apply: (val) => {
-      document.getElementById('budget-val').textContent = '₱ ' + Number(val).toLocaleString();
+      const newBudget = Number(val);
+      appState.budget = newBudget;
+
+      // ── Update Account page ──
+      document.getElementById('budget-val').textContent = '₱ ' + newBudget.toLocaleString();
+
+      // ── Update Home page budget card ──
+      refreshHomeBudget();
     },
     successText: 'Budget Updated!', successSub: 'Your monthly budget limit has been saved.'
   },
@@ -1311,7 +1330,17 @@ const fieldConfig = {
     prefix: '₱',
     getCurrent: () => document.getElementById('rate-val').textContent,
     apply: (val) => {
-      document.getElementById('rate-val').textContent = '₱ ' + parseFloat(val).toFixed(2) + ' / kWh';
+      const newRate = parseFloat(val);
+      appState.rate = newRate;
+
+      // ── Update Account page ──
+      document.getElementById('rate-val').textContent = '₱ ' + newRate.toFixed(2) + ' / kWh';
+
+      // ── Update Home page: recalculate bill today based on new rate ──
+      // Bill today = usedAmount (kWh today = 23.23) × new rate
+      const todayKwh = 23.23;
+      const newBill = (todayKwh * newRate).toFixed(1);
+      document.querySelector('.bill-num').textContent = '₱ ' + newBill;
     },
     successText: 'Rate Updated!', successSub: 'Your electricity rate has been saved.'
   }
