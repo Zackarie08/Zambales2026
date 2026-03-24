@@ -1,0 +1,1437 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Volt Guard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+    body{font-family:'Nunito',sans-serif;background:#f0f0f0;height:100vh;overflow:hidden;display:flex;justify-content:center;}
+    #app{width:100%;max-width:430px;height:100vh;background:#ffffff;position:relative;padding-bottom:30px;overflow-y:auto;}
+
+    /* ── AUTH SCREENS ── */
+    .auth-screen{display:none;position:fixed;inset:0;max-width:430px;margin:0 auto;background:#fff;z-index:500;overflow-y:auto;animation:fadeIn 0.3s ease;}
+    .auth-screen.active{display:block;}
+    .auth-bg{background:linear-gradient(160deg,#1A1A1A 0%,#2d2d2d 100%);padding:50px 28px 36px;text-align:center;position:relative;overflow:hidden;}
+    .auth-bg::before{content:'';position:absolute;top:-60px;right:-60px;width:200px;height:200px;border-radius:50%;background:rgba(245,166,35,0.12);pointer-events:none;}
+    .auth-bg::after{content:'';position:absolute;bottom:-40px;left:-40px;width:150px;height:150px;border-radius:50%;background:rgba(245,166,35,0.08);pointer-events:none;}
+    .auth-logo{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:32px;}
+    .auth-logo-icon{width:48px;height:48px;background:#F5A623;border-radius:14px;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 20px rgba(245,166,35,0.4);}
+    .auth-logo-text{font-weight:900;font-size:22px;color:#fff;letter-spacing:1.5px;}
+    .auth-logo-sub{font-size:11px;color:rgba(255,255,255,0.5);font-weight:600;letter-spacing:0.5px;}
+    .auth-tagline{font-size:26px;font-weight:900;color:#fff;line-height:1.25;margin-bottom:10px;}
+    .auth-tagline span{color:#F5A623;}
+    .auth-sub{font-size:13px;color:rgba(255,255,255,0.55);font-weight:600;line-height:1.6;}
+    .auth-body{padding:28px 24px 36px;}
+    .auth-title{font-weight:900;font-size:22px;color:#1A1A1A;margin-bottom:6px;}
+    .auth-desc{font-size:13px;color:#888;font-weight:600;margin-bottom:24px;}
+    .auth-form-group{margin-bottom:16px;}
+    .auth-label{font-weight:700;font-size:13px;color:#555;margin-bottom:7px;display:block;}
+    .auth-input{width:100%;padding:13px 16px;border-radius:14px;border:1.5px solid #e8e8e8;font-family:'Nunito',sans-serif;font-size:14px;font-weight:600;color:#1A1A1A;outline:none;transition:border 0.2s,box-shadow 0.2s;background:#fafafa;}
+    .auth-input:focus{border-color:#F5A623;background:#fff;box-shadow:0 0 0 3px rgba(245,166,35,0.12);}
+    .auth-input.error{border-color:#E84040;}
+    .auth-primary-btn{width:100%;padding:15px 0;border-radius:14px;border:none;background:linear-gradient(135deg,#F5A623,#FFC94D);color:#fff;font-family:'Nunito',sans-serif;font-weight:900;font-size:15px;cursor:pointer;box-shadow:0 4px 18px rgba(245,166,35,0.35);transition:all 0.2s;margin-top:6px;}
+    .auth-primary-btn:hover{transform:translateY(-1px);box-shadow:0 6px 22px rgba(245,166,35,0.45);}
+    .auth-primary-btn:active{transform:translateY(0);}
+    .auth-switch{text-align:center;margin-top:20px;font-size:13px;color:#888;font-weight:600;}
+    .auth-switch a{color:#F5A623;font-weight:800;cursor:pointer;text-decoration:none;}
+    .auth-switch a:hover{text-decoration:underline;}
+    .form-row-2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+    .error-msg{font-size:12px;color:#E84040;font-weight:700;margin-top:5px;display:none;}
+    .error-msg.show{display:block;}
+    .otp-wrap{display:flex;gap:10px;justify-content:center;margin-bottom:8px;}
+    .otp-input{width:52px;height:56px;border-radius:14px;border:1.5px solid #e8e8e8;font-family:'Nunito',sans-serif;font-size:22px;font-weight:900;color:#1A1A1A;text-align:center;outline:none;transition:border 0.2s,box-shadow 0.2s;background:#fafafa;}
+    .otp-input:focus{border-color:#F5A623;background:#fff;box-shadow:0 0 0 3px rgba(245,166,35,0.12);}
+    .otp-hint{font-size:12px;color:#aaa;font-weight:600;text-align:center;margin-bottom:24px;}
+    .otp-hint span{color:#F5A623;cursor:pointer;font-weight:800;}
+    .back-link{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:800;color:#888;cursor:pointer;margin-bottom:22px;}
+    .back-link:hover{color:#F5A623;}
+
+    /* ── LOGIN LOADING OVERLAY ── */
+    #login-loading-screen{
+      display:none;
+      position:fixed;
+      inset:0;
+      max-width:430px;
+      margin:0 auto;
+      background:#1A1A1A;
+      z-index:600;
+      flex-direction:column;
+      align-items:center;
+      justify-content:center;
+      gap:0;
+    }
+    #login-loading-screen.active{display:flex;animation:fadeIn 0.25s ease;}
+
+    .ll-logo{display:flex;align-items:center;gap:12px;margin-bottom:44px;animation:slideDown 0.5s ease both;}
+    @keyframes slideDown{from{opacity:0;transform:translateY(-20px);}to{opacity:1;transform:translateY(0);}}
+    .ll-logo-icon{width:54px;height:54px;background:#F5A623;border-radius:16px;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 28px rgba(245,166,35,0.45);}
+    .ll-logo-text{font-weight:900;font-size:24px;color:#fff;letter-spacing:1.5px;}
+    .ll-logo-sub{font-size:11px;color:rgba(255,255,255,0.45);font-weight:600;letter-spacing:0.5px;margin-top:2px;}
+
+    /* Animated electric meter ring */
+    .ll-meter-wrap{position:relative;width:120px;height:120px;margin-bottom:36px;animation:popIn 0.5s 0.15s ease both;}
+    @keyframes popIn{from{opacity:0;transform:scale(0.7);}to{opacity:1;transform:scale(1);}}
+    .ll-meter-svg{width:120px;height:120px;}
+    .ll-ring-track{stroke:#2d2d2d;stroke-width:8;fill:none;}
+    .ll-ring-fill{stroke:#F5A623;stroke-width:8;fill:none;stroke-linecap:round;stroke-dasharray:283;stroke-dashoffset:283;animation:fillRing 1.8s 0.3s ease forwards;transform-origin:center;transform:rotate(-90deg);}
+    @keyframes fillRing{to{stroke-dashoffset:60;}}
+    .ll-bolt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:36px;animation:boltPulse 1.5s 0.3s ease-in-out infinite;}
+    @keyframes boltPulse{0%,100%{transform:scale(1);filter:drop-shadow(0 0 6px rgba(245,166,35,0.6));}50%{transform:scale(1.12);filter:drop-shadow(0 0 14px rgba(245,166,35,0.9));}}
+
+    .ll-status{font-size:15px;font-weight:800;color:#fff;margin-bottom:8px;text-align:center;animation:fadeIn 0.4s 0.5s ease both;min-height:22px;}
+    .ll-dots{display:flex;gap:8px;margin-bottom:32px;animation:fadeIn 0.4s 0.6s ease both;}
+    .ll-dot{width:8px;height:8px;border-radius:50%;background:#F5A623;animation:dotPop 1.2s ease-in-out infinite;}
+    .ll-dot:nth-child(2){animation-delay:0.2s;background:#FFC94D;}
+    .ll-dot:nth-child(3){animation-delay:0.4s;background:#FFD97A;}
+    @keyframes dotPop{0%,80%,100%{transform:scale(0.6);opacity:0.35;}40%{transform:scale(1.2);opacity:1;}}
+
+    .ll-progress-wrap{width:220px;background:rgba(255,255,255,0.08);border-radius:10px;height:5px;overflow:hidden;animation:fadeIn 0.4s 0.6s ease both;}
+    .ll-progress-fill{height:100%;width:0%;background:linear-gradient(90deg,#F5A623,#FFC94D);border-radius:10px;transition:width 0.4s ease;}
+
+    /* ── METER CODE FIELD ── */
+    .meter-code-group{margin-bottom:16px;}
+    .meter-code-label{font-weight:700;font-size:13px;color:#555;margin-bottom:7px;display:block;}
+    .meter-code-input-wrap{position:relative;}
+    .meter-code-icon{position:absolute;left:14px;top:50%;transform:translateY(-50%);font-size:18px;pointer-events:none;}
+    .meter-code-input{width:100%;padding:13px 16px 13px 44px;border-radius:14px;border:1.5px solid #e8e8e8;font-family:'Nunito',sans-serif;font-size:15px;font-weight:800;color:#1A1A1A;outline:none;transition:border 0.2s,box-shadow 0.2s;background:#fafafa;letter-spacing:3px;text-transform:uppercase;}
+    .meter-code-input:focus{border-color:#F5A623;background:#fff;box-shadow:0 0 0 3px rgba(245,166,35,0.12);}
+    .meter-code-input.error{border-color:#E84040;}
+    .meter-code-input::placeholder{letter-spacing:1px;font-size:13px;text-transform:none;font-weight:600;}
+
+    /* meter code info box */
+    .meter-info-box{background:linear-gradient(135deg,#fff9ee,#fff3d6);border:1.5px solid #F5A623;border-radius:14px;padding:14px 16px;margin-bottom:18px;display:flex;align-items:flex-start;gap:12px;}
+    .meter-info-icon{font-size:24px;flex-shrink:0;margin-top:2px;}
+    .meter-info-title{font-weight:900;font-size:13px;color:#1A1A1A;margin-bottom:3px;}
+    .meter-info-desc{font-size:12px;color:#777;font-weight:600;line-height:1.5;}
+    .meter-info-desc strong{color:#E08000;}
+
+    /* ── HEADER ── */
+    #header{background:#fff;padding:16px 20px 0;position:sticky;top:0;z-index:100;box-shadow:0 3px 16px rgba(0,0,0,0.08);transition:transform 0.3s ease;}
+    #header.hidden{transform:translateY(-100%);}
+    .logo{display:flex;align-items:center;gap:10px;margin-bottom:14px;}
+    .logo-icon{width:38px;height:38px;background:#1A1A1A;border-radius:10px;display:flex;align-items:center;justify-content:center;}
+    .logo-icon svg{display:block;}
+    .logo-text{font-weight:900;font-size:17px;color:#1A1A1A;letter-spacing:1px;}
+    .logo-sub{font-size:10px;color:#999;font-weight:600;letter-spacing:0.5px;}
+    nav{display:flex;gap:4px;background:#fff;padding:10px 16px 10px;overflow-x:auto;scrollbar-width:none;border-top:1px solid #f0f0f0;}
+    nav::-webkit-scrollbar{display:none;}
+    nav button{flex:1;padding:9px 8px;border-radius:10px;border:none;cursor:pointer;font-family:'Nunito',sans-serif;font-weight:700;font-size:13px;background:transparent;color:#aaa;white-space:nowrap;transition:all 0.2s;}
+    nav button.active{background:#F5A623;color:#fff;box-shadow:0 2px 8px rgba(245,166,35,0.35);}
+
+    /* ── PAGES ── */
+    .page{display:none;padding:20px 16px;animation:fadeIn 0.25s ease;background:#fff;}
+    .page.active{display:block;}
+    @keyframes fadeIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+
+    /* ── CARDS ── */
+    .card{background:#fff;border-radius:18px;padding:18px 20px;margin-bottom:14px;box-shadow:0 2px 12px rgba(0,0,0,0.07);border:1px solid #f0f0f0;}
+    .amber-card{background:linear-gradient(135deg,#F5A623 0%,#FFC94D 100%);border-radius:18px;padding:20px;margin-bottom:14px;color:#fff;text-align:center;}
+    .amber-card .card-label{font-size:13px;color:rgba(255,255,255,0.85);font-weight:600;margin-bottom:4px;letter-spacing:0.4px;}
+    .big-num{font-size:52px;font-weight:900;line-height:1;color:#fff;}
+    .big-num span{font-size:22px;font-weight:700;color:rgba(255,255,255,0.85);}
+    .live-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,0.2);border-radius:20px;padding:5px 14px;font-size:13px;font-weight:700;color:#fff;margin-top:10px;}
+    .live-dot{width:8px;height:8px;border-radius:50%;background:#1DB954;animation:pulse 1.5s ease-in-out infinite;}
+    @keyframes pulse{0%,100%{opacity:1;transform:scale(1);}50%{opacity:0.6;transform:scale(1.3);}}
+
+    /* HOME */
+    .bill-card{background:linear-gradient(135deg,#F5A623 0%,#E08000 100%);border-radius:18px;padding:20px;margin-bottom:14px;color:#fff;text-align:center;}
+    .bill-card .card-label{font-size:13px;color:rgba(255,255,255,0.85);font-weight:600;margin-bottom:4px;}
+    .bill-card .big-num{font-size:44px;}
+    .bill-card .bill-sub{font-size:13px;color:rgba(255,255,255,0.8);margin-top:4px;font-weight:600;}
+    .budget-bar-wrap{background:#e8e8e8;border-radius:8px;height:10px;overflow:hidden;margin-bottom:6px;}
+    .budget-bar{height:100%;background:linear-gradient(90deg,#F5A623,#E07B00);border-radius:8px;width:89%;}
+    .budget-bar-labels{display:flex;justify-content:space-between;font-size:11px;color:#999;}
+    .budget-bar-labels span:nth-child(2){color:#555;font-weight:700;}
+    .tab-toggle{display:flex;background:#f5f5f5;border-radius:12px;padding:4px;gap:4px;margin-bottom:16px;}
+    .tab-toggle button{flex:1;padding:9px 0;border-radius:9px;border:none;cursor:pointer;font-family:'Nunito',sans-serif;font-weight:800;font-size:13px;background:transparent;color:#555;transition:all 0.2s;}
+    .tab-toggle button.active{background:#F5A623;color:#fff;}
+    .chart-wrap{overflow:hidden;}
+    .chart-wrap svg{display:block;width:100%;}
+
+    /* DEVICE */
+    .connect-btn{width:100%;padding:14px 0;border-radius:14px;border:2px dashed #F5A623;background:#fffbf0;font-family:'Nunito',sans-serif;font-weight:800;font-size:14px;color:#F5A623;cursor:pointer;margin-bottom:14px;transition:all 0.2s;}
+    .connect-btn:hover{background:#fff3cc;}
+
+    /* ── MODALS / BOTTOM SHEETS ── */
+    .modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:200;align-items:flex-end;justify-content:center;}
+    .modal-overlay.open{display:flex;animation:fadeIn 0.2s ease;}
+    .modal-sheet{background:#fff;border-radius:24px 24px 0 0;padding:24px 20px 36px;width:100%;max-width:430px;animation:slideUp 0.3s ease;}
+    @keyframes slideUp{from{transform:translateY(100%);}to{transform:translateY(0);}}
+    .modal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;}
+    .modal-title{font-weight:900;font-size:18px;color:#1A1A1A;}
+    .modal-close{width:32px;height:32px;border-radius:50%;border:none;background:#f0f0f0;cursor:pointer;font-size:16px;color:#555;display:flex;align-items:center;justify-content:center;}
+    .type-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:6px;}
+    .type-card{border:2px solid #eee;border-radius:14px;padding:14px 10px;text-align:center;cursor:pointer;transition:all 0.2s;background:#fff;}
+    .type-card:hover{border-color:#F5A623;background:#fffbf0;}
+    .type-card.chosen{border-color:#F5A623;background:#fff9ee;}
+    .type-card .tc-icon{font-size:28px;margin-bottom:6px;}
+    .type-card .tc-name{font-weight:800;font-size:13px;color:#1A1A1A;}
+    .type-card .tc-watts{font-size:11px;color:#aaa;font-weight:600;margin-top:2px;}
+    .form-group{margin-bottom:14px;}
+    .form-label{font-weight:700;font-size:13px;color:#555;margin-bottom:6px;display:block;}
+    .form-input{width:100%;padding:12px 14px;border-radius:12px;border:1.5px solid #e0e0e0;font-family:'Nunito',sans-serif;font-size:14px;font-weight:600;color:#1A1A1A;outline:none;transition:border 0.2s;}
+    .form-input:focus{border-color:#F5A623;}
+    .form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+    .modal-add-btn{width:100%;padding:14px 0;border-radius:14px;border:none;background:linear-gradient(135deg,#F5A623,#FFC94D);color:#fff;font-family:'Nunito',sans-serif;font-weight:800;font-size:15px;cursor:pointer;margin-top:6px;box-shadow:0 4px 14px rgba(245,166,35,0.3);}
+    .modal-back-btn{width:100%;padding:12px 0;border-radius:14px;border:1.5px solid #eee;background:#fff;color:#888;font-family:'Nunito',sans-serif;font-weight:700;font-size:14px;cursor:pointer;margin-bottom:10px;}
+    .step-indicator{display:flex;gap:6px;justify-content:center;margin-bottom:20px;}
+    .step-dot{width:8px;height:8px;border-radius:50%;background:#eee;transition:background 0.2s;}
+    .step-dot.active{background:#F5A623;}
+
+    /* DEVICE CARDS */
+    .device-card{border-radius:18px;padding:18px 20px;margin-bottom:12px;border:2px solid #EEE;background:#fff;transition:all 0.3s;}
+    .device-card.on{background:#fff9ee;border-color:#F5A623;box-shadow:0 4px 20px rgba(245,166,35,0.15);}
+    .device-card-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:0;}
+    .device-name-row{display:flex;align-items:center;gap:10px;flex:1;}
+    .device-icon{font-size:20px;}
+    .device-name{font-weight:900;font-size:15px;color:#1A1A1A;letter-spacing:0.5px;}
+    .device-brand{font-size:11px;color:#aaa;font-weight:600;margin-top:1px;}
+    .card-right{display:flex;align-items:center;gap:8px;}
+    .status-badge{font-size:11px;font-weight:800;padding:4px 12px;border-radius:20px;color:#fff;letter-spacing:0.5px;transition:background 0.3s;}
+    .status-badge.on{background:#1DB954;}
+    .status-badge.off{background:#DDD;color:#888;}
+    .delete-btn{width:30px;height:30px;border-radius:50%;border:none;background:#fff0f0;color:#E84040;cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;transition:all 0.2s;flex-shrink:0;}
+    .delete-btn:hover{background:#E84040;color:#fff;}
+    .device-stats{display:none;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:14px 0;}
+    .device-card.on .device-stats{display:grid;}
+    .stat-box{background:#fff;border-radius:10px;padding:8px 10px;border:1px solid #f0f0f0;}
+    .stat-label{font-size:10px;color:#999;font-weight:600;margin-bottom:2px;}
+    .stat-val{font-size:14px;font-weight:900;color:#1A1A1A;}
+    .toggle-btn{width:100%;padding:11px 0;border-radius:12px;border:none;cursor:pointer;font-family:'Nunito',sans-serif;font-weight:800;font-size:14px;color:#fff;transition:all 0.2s;margin-top:14px;background:#F5A623;}
+    .device-card.on .toggle-btn{background:#d4956a;}
+
+    /* ── ACCOUNT ── */
+    .acc-profile-banner{background:linear-gradient(135deg,#F5A623,#FFC94D);border-radius:18px;padding:22px 20px;margin-bottom:14px;display:flex;align-items:center;gap:16px;}
+    .acc-avatar-wrap{position:relative;flex-shrink:0;}
+    .acc-avatar{width:62px;height:62px;border-radius:50%;background:rgba(255,255,255,0.3);border:3px solid rgba(255,255,255,0.6);display:flex;align-items:center;justify-content:center;font-size:26px;}
+    .acc-edit-dot{position:absolute;bottom:0;right:0;width:20px;height:20px;border-radius:50%;background:#fff;border:2px solid #F5A623;display:flex;align-items:center;justify-content:center;font-size:10px;cursor:pointer;}
+    .acc-profile-info{flex:1;}
+    .acc-display-name{font-weight:900;font-size:18px;color:#fff;}
+    .acc-email{font-size:12px;color:rgba(255,255,255,0.85);font-weight:600;margin-top:2px;}
+    .acc-member-badge{display:inline-block;background:rgba(255,255,255,0.25);border-radius:20px;padding:3px 10px;font-size:11px;color:#fff;font-weight:700;margin-top:6px;}
+    .settings-section-title{font-size:11px;font-weight:800;color:#aaa;letter-spacing:1px;text-transform:uppercase;margin:18px 0 8px;}
+    .settings-card{background:#fff;border-radius:16px;border:1px solid #f0f0f0;overflow:hidden;margin-bottom:14px;box-shadow:0 2px 10px rgba(0,0,0,0.05);}
+    .settings-row{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid #f5f5f5;cursor:pointer;transition:background 0.15s;}
+    .settings-row:last-child{border-bottom:none;}
+    .settings-row:hover{background:#fafafa;}
+    .settings-row-left{display:flex;align-items:center;gap:12px;}
+    .settings-row-icon{width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px;}
+    .settings-row-label{font-weight:700;font-size:14px;color:#1A1A1A;}
+    .settings-row-sub{font-size:11px;color:#aaa;font-weight:600;margin-top:1px;}
+    .settings-row-right{display:flex;align-items:center;gap:8px;font-size:13px;color:#aaa;}
+    .settings-val{font-weight:700;color:#555;font-size:13px;}
+    .toggle-switch{width:42px;height:24px;border-radius:12px;background:#ddd;position:relative;cursor:pointer;transition:background 0.25s;border:none;flex-shrink:0;}
+    .toggle-switch.on{background:#F5A623;}
+    .toggle-switch::after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform 0.25s;box-shadow:0 1px 4px rgba(0,0,0,0.2);}
+    .toggle-switch.on::after{transform:translateX(18px);}
+    .signout-btn{width:100%;padding:14px 0;border-radius:14px;border:1.5px solid #f0f0f0;background:#fff;color:#E84040;font-family:'Nunito',sans-serif;font-weight:800;font-size:14px;cursor:pointer;margin-top:6px;transition:all 0.2s;}
+    .signout-btn:hover{background:#fff0f0;border-color:#E84040;}
+
+    /* ── EDIT FIELD BOTTOM SHEET ── */
+    #edit-field-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:300;align-items:flex-end;justify-content:center;}
+    #edit-field-overlay.open{display:flex;animation:fadeIn 0.2s ease;}
+    #edit-field-sheet{background:#fff;border-radius:24px 24px 0 0;padding:0 0 36px;width:100%;max-width:430px;animation:slideUp 0.3s ease;overflow:hidden;}
+    .sheet-handle{width:40px;height:5px;border-radius:3px;background:#e0e0e0;margin:14px auto 0;}
+    .edit-sheet-header{padding:18px 20px 16px;border-bottom:1px solid #f5f5f5;display:flex;align-items:center;gap:14px;}
+    .edit-sheet-icon-wrap{width:46px;height:46px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;}
+    .edit-sheet-title{font-weight:900;font-size:17px;color:#1A1A1A;}
+    .edit-sheet-sub{font-size:12px;color:#aaa;font-weight:600;margin-top:2px;}
+    .edit-sheet-close{margin-left:auto;width:32px;height:32px;border-radius:50%;border:none;background:#f5f5f5;cursor:pointer;font-size:15px;color:#888;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+    .edit-sheet-body{padding:20px 20px 0;}
+    .current-val-box{background:#f9f9f9;border-radius:12px;padding:12px 14px;margin-bottom:18px;border:1px solid #eee;display:flex;align-items:center;gap:10px;}
+    .current-val-label{font-size:11px;font-weight:800;color:#aaa;letter-spacing:0.5px;text-transform:uppercase;margin-bottom:3px;}
+    .current-val-text{font-size:14px;font-weight:700;color:#555;}
+    .edit-field-label{font-weight:700;font-size:13px;color:#555;margin-bottom:8px;display:block;}
+    .edit-field-input-wrap{position:relative;margin-bottom:20px;}
+    .edit-field-prefix{position:absolute;left:14px;top:50%;transform:translateY(-50%);font-size:14px;font-weight:700;color:#F5A623;}
+    .edit-field-input{width:100%;padding:14px 16px 14px 16px;border-radius:14px;border:2px solid #e8e8e8;font-family:'Nunito',sans-serif;font-size:16px;font-weight:700;color:#1A1A1A;outline:none;transition:border 0.2s,box-shadow 0.2s;background:#fff;}
+    .edit-field-input.has-prefix{padding-left:34px;}
+    .edit-field-input:focus{border-color:#F5A623;box-shadow:0 0 0 4px rgba(245,166,35,0.1);}
+    .edit-field-hint{font-size:12px;color:#aaa;font-weight:600;margin-top:-14px;margin-bottom:20px;padding-left:4px;}
+    .edit-save-btn{width:100%;padding:15px 0;border-radius:14px;border:none;background:linear-gradient(135deg,#F5A623,#FFC94D);color:#fff;font-family:'Nunito',sans-serif;font-weight:900;font-size:15px;cursor:pointer;box-shadow:0 4px 18px rgba(245,166,35,0.3);transition:all 0.2s;}
+    .edit-save-btn:hover{transform:translateY(-1px);box-shadow:0 6px 22px rgba(245,166,35,0.4);}
+    .edit-save-btn:active{transform:translateY(0);}
+    .edit-cancel-btn{width:100%;padding:12px 0;border-radius:14px;border:1.5px solid #eee;background:#fff;color:#888;font-family:'Nunito',sans-serif;font-weight:700;font-size:14px;cursor:pointer;margin-top:10px;}
+    .edit-success{display:none;flex-direction:column;align-items:center;padding:20px 0 6px;text-align:center;}
+    .edit-success.show{display:flex;animation:fadeIn 0.3s ease;}
+    .edit-success-icon{font-size:48px;margin-bottom:10px;}
+    .edit-success-text{font-size:16px;font-weight:900;color:#1A1A1A;}
+    .edit-success-sub{font-size:13px;color:#888;font-weight:600;margin-top:4px;}
+
+    /* CONNECT PROMPT */
+    .cp-connect-btn{width:100%;padding:15px 0;border-radius:14px;border:none;background:linear-gradient(135deg,#F5A623,#FFC94D);color:#fff;font-family:'Nunito',sans-serif;font-weight:800;font-size:15px;cursor:pointer;box-shadow:0 4px 14px rgba(245,166,35,0.3);transition:all 0.3s;position:relative;overflow:hidden;}
+    .cp-loading-overlay{display:none;flex-direction:column;align-items:center;justify-content:center;padding:20px 0 10px;}
+    .cp-loading-overlay.show{display:flex;animation:fadeIn 0.2s ease;}
+    .spinner-ring{width:52px;height:52px;border-radius:50%;border:4px solid #f0f0f0;border-top-color:#F5A623;animation:spin 0.8s linear infinite;margin-bottom:14px;}
+    @keyframes spin{to{transform:rotate(360deg);}}
+    .loading-dots span{display:inline-block;width:7px;height:7px;border-radius:50%;background:#F5A623;margin:0 3px;animation:dotBounce 1.2s ease-in-out infinite;}
+    .loading-dots span:nth-child(2){animation-delay:0.2s;}
+    .loading-dots span:nth-child(3){animation-delay:0.4s;}
+    @keyframes dotBounce{0%,80%,100%{transform:scale(0.7);opacity:0.4;}40%{transform:scale(1.1);opacity:1;}}
+    .cp-status-text{font-size:14px;font-weight:700;color:#555;margin-bottom:6px;text-align:center;}
+    .cp-status-sub{font-size:12px;color:#aaa;font-weight:600;text-align:center;}
+    .cp-progress-bar{width:100%;height:5px;background:#f0f0f0;border-radius:10px;overflow:hidden;margin-top:16px;}
+    .cp-progress-fill{height:100%;width:0%;background:linear-gradient(90deg,#F5A623,#FFC94D);border-radius:10px;transition:width 2s linear;}
+
+    /* SAVE */
+    .save-section-title{font-weight:900;font-size:18px;color:#1A1A1A;margin-bottom:16px;}
+    .tips-wrap{background:#f9f9f9;border-radius:18px;padding:16px;margin-bottom:14px;border:1px solid #eee;}
+    .tip-card{background:#fff;border-radius:14px;padding:14px 16px;margin-bottom:10px;border:2px solid #EEE;transition:all 0.25s;}
+    .tip-card.applied{background:#FFF8E0;border-color:#F5A623;}
+    .tip-inner{display:flex;align-items:flex-start;gap:12px;}
+    .tip-emoji{font-size:22px;flex-shrink:0;}
+    .tip-body{flex:1;}
+    .tip-title{font-weight:800;font-size:14px;color:#1A1A1A;margin-bottom:3px;}
+    .tip-desc{font-size:12px;color:#555;margin-bottom:10px;}
+    .tip-btn{padding:6px 16px;border-radius:20px;border:none;background:#1DB954;color:#fff;font-family:'Nunito',sans-serif;font-weight:800;font-size:12px;cursor:pointer;transition:all 0.2s;}
+    .tip-btn.applied{background:#17a045;}
+    .savings-banner{background:linear-gradient(135deg,#1DB954,#17A047);border-radius:20px;padding:24px;text-align:center;box-shadow:0 8px 30px rgba(29,185,84,0.3);}
+    .savings-banner .banner-label{font-size:14px;color:rgba(255,255,255,0.85);font-weight:700;margin-bottom:6px;}
+    .savings-banner .banner-amount{font-size:44px;font-weight:900;color:#fff;line-height:1;}
+    .savings-banner .banner-sub{font-size:13px;color:rgba(255,255,255,0.8);margin-top:8px;line-height:1.5;}
+    .compare-title{font-weight:900;font-size:20px;color:#1A1A1A;margin-bottom:18px;}
+    .compare-card{background:#fff;border-radius:18px;padding:20px 24px;margin-bottom:14px;box-shadow:0 2px 10px rgba(0,0,0,0.05);}
+    .compare-card.up{border:2px solid #E84040;}
+    .compare-card.down{border:2px solid #00C9A7;}
+    .compare-period{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-weight:800;font-size:14px;color:#1A1A1A;}
+    .compare-delta{display:flex;align-items:baseline;gap:6px;}
+    .compare-arrow{font-size:42px;font-weight:900;line-height:1;}
+    .compare-arrow.up{color:#E84040;}
+    .compare-arrow.down{color:#00C9A7;}
+    .compare-pct{font-size:42px;font-weight:900;color:#1A1A1A;}
+    .compare-sub{font-size:13px;color:#555;font-weight:600;margin-top:4px;}
+    .mini-bars{display:flex;gap:10px;margin-top:14px;}
+    .mini-bar-wrap{flex:1;}
+    .mini-bar-label{font-size:10px;color:#999;font-weight:600;margin-bottom:4px;letter-spacing:0.5px;}
+    .mini-bar-bg{background:#EEE;border-radius:6px;height:8px;overflow:hidden;}
+    .mini-bar-fill{height:100%;border-radius:6px;background:#DDD;}
+    .mini-bar-fill.up{background:#E84040;}
+    .mini-bar-fill.down{background:#00C9A7;}
+
+    /* SIGNUP STEPS */
+    .signup-step{display:none;}
+    .signup-step.active{display:block;}
+
+    /* Meter ID badge on Account */
+    .meter-id-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,0.2);border-radius:20px;padding:3px 10px;font-size:11px;color:#fff;font-weight:700;margin-top:4px;letter-spacing:1px;}
+  </style>
+</head>
+
+<body>
+<div id="app">
+
+  <!-- ══ LOGIN LOADING SCREEN ══ -->
+  <div id="login-loading-screen">
+    <div class="ll-logo">
+      <div class="ll-logo-icon">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
+          <path d="M13 2L4 14h8l-1 8 9-12h-8l1-8z" fill="#1A1A1A"/>
+        </svg>
+      </div>
+      <div>
+        <div class="ll-logo-text">VOLT GUARD</div>
+        <div class="ll-logo-sub">Monitor your electricity</div>
+      </div>
+    </div>
+    <div class="ll-meter-wrap">
+      <svg class="ll-meter-svg" viewBox="0 0 120 120">
+        <circle class="ll-ring-track" cx="60" cy="60" r="45"/>
+        <circle class="ll-ring-fill" cx="60" cy="60" r="45"/>
+      </svg>
+      <div class="ll-bolt">⚡</div>
+    </div>
+    <div class="ll-status" id="ll-status-text">Connecting to meter...</div>
+    <div class="ll-dots">
+      <div class="ll-dot"></div>
+      <div class="ll-dot"></div>
+      <div class="ll-dot"></div>
+    </div>
+    <div class="ll-progress-wrap">
+      <div class="ll-progress-fill" id="ll-progress"></div>
+    </div>
+  </div>
+
+  <!-- ══ LOGIN SCREEN ══ -->
+  <div class="auth-screen active" id="screen-login">
+    <div class="auth-bg">
+      <div class="auth-logo">
+        <div class="auth-logo-icon">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
+            <path d="M13 2L4 14h8l-1 8 9-12h-8l1-8z" fill="#1A1A1A"/>
+          </svg>
+        </div>
+        <div>
+          <div class="auth-logo-text">VOLT GUARD</div>
+          <div class="auth-logo-sub">Monitor your electricity</div>
+        </div>
+      </div>
+      <div class="auth-tagline">Track. Save.<br><span>Stay in control.</span></div>
+      <div class="auth-sub">Smart electricity monitoring<br>for every Filipino home.</div>
+    </div>
+    <div class="auth-body">
+      <div class="auth-title">Welcome back! 👋</div>
+      <div class="auth-desc">Login to your Volt Guard account</div>
+      <div class="auth-form-group">
+        <label class="auth-label">Email Address</label>
+        <input class="auth-input" id="login-email" type="email" placeholder="juan@email.com" />
+        <div class="error-msg" id="login-email-err">Please enter a valid email.</div>
+      </div>
+      <div class="auth-form-group">
+        <label class="auth-label">Password</label>
+        <input class="auth-input" id="login-pass" type="password" placeholder="Enter your password" />
+        <div class="error-msg" id="login-pass-err">Password is required.</div>
+      </div>
+      <div style="text-align:right;margin-top:-6px;margin-bottom:18px;">
+        <a style="font-size:12px;color:#F5A623;font-weight:800;cursor:pointer;">Forgot password?</a>
+      </div>
+      <button class="auth-primary-btn" onclick="doLogin()">Login</button>
+      <div class="auth-switch">Don't have an account? <a onclick="showSignup()">Sign up here</a></div>
+    </div>
+  </div>
+
+  <!-- ══ SIGNUP SCREEN ══ -->
+  <div class="auth-screen" id="screen-signup">
+    <div class="auth-bg" style="padding:36px 28px 28px;">
+      <div class="auth-logo">
+        <div class="auth-logo-icon">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
+            <path d="M13 2L4 14h8l-1 8 9-12h-8l1-8z" fill="#1A1A1A"/>
+          </svg>
+        </div>
+        <div>
+          <div class="auth-logo-text">VOLT GUARD</div>
+          <div class="auth-logo-sub">Create your account</div>
+        </div>
+      </div>
+      <div class="auth-tagline" style="font-size:22px;">Join thousands saving<br><span>on electricity bills.</span></div>
+    </div>
+    <div class="auth-body">
+      <!-- STEP 1 -->
+      <div class="signup-step active" id="signup-step1">
+        <div class="back-link" onclick="showLogin()">← Back to Login</div>
+        <div class="auth-title">Personal Info</div>
+        <div class="auth-desc">Step 1 of 3 · Tell us about yourself</div>
+        <div class="form-row-2">
+          <div class="auth-form-group">
+            <label class="auth-label">First Name</label>
+            <input class="auth-input" id="su-fname" type="text" placeholder="Juan" />
+          </div>
+          <div class="auth-form-group">
+            <label class="auth-label">Last Name</label>
+            <input class="auth-input" id="su-lname" type="text" placeholder="dela Cruz" />
+          </div>
+        </div>
+        <div class="auth-form-group">
+          <label class="auth-label">Email Address</label>
+          <input class="auth-input" id="su-email" type="email" placeholder="juan@email.com" />
+          <div class="error-msg" id="su-email-err">Please enter a valid email.</div>
+        </div>
+        <div class="auth-form-group">
+          <label class="auth-label">Password</label>
+          <input class="auth-input" id="su-pass" type="password" placeholder="At least 8 characters" />
+          <div class="error-msg" id="su-pass-err">Password must be at least 8 characters.</div>
+        </div>
+        <div class="auth-form-group">
+          <label class="auth-label">Confirm Password</label>
+          <input class="auth-input" id="su-pass2" type="password" placeholder="Repeat your password" />
+          <div class="error-msg" id="su-pass2-err">Passwords do not match.</div>
+        </div>
+        <button class="auth-primary-btn" onclick="signupStep1Next()">Continue →</button>
+      </div>
+
+      <!-- STEP 2 — Home Details + Smart Meter Code -->
+      <div class="signup-step" id="signup-step2">
+        <div class="back-link" onclick="signupGoStep(1)">← Back</div>
+        <div class="auth-title">Home & Meter Setup</div>
+        <div class="auth-desc">Step 2 of 3 · Connect your smart electric meter</div>
+
+        <!-- Smart Meter Code -->
+        <div class="meter-info-box">
+          <div class="meter-info-icon">📟</div>
+          <div>
+            <div class="meter-info-title">Find your Meter Code</div>
+            <div class="meter-info-desc">Look for the <strong>8-character code</strong> printed on the sticker of your smart electric meter unit. It usually starts with <strong>VG-</strong></div>
+          </div>
+        </div>
+        <div class="meter-code-group">
+          <label class="meter-code-label">⚡ Smart Meter Code</label>
+          <div class="meter-code-input-wrap">
+            <span class="meter-code-icon">📟</span>
+            <input class="meter-code-input" id="su-meter-code" type="text" maxlength="11" placeholder="e.g. VG-A1B2C3D4" oninput="formatMeterCode(this)" />
+          </div>
+          <div class="error-msg" id="su-meter-err">Please enter a valid meter code (e.g. VG-A1B2C3D4).</div>
+        </div>
+
+        <div class="auth-form-group">
+          <label class="auth-label">Home Address</label>
+          <input class="auth-input" id="su-address" type="text" placeholder="e.g. Quezon City, Metro Manila" />
+        </div>
+        <div class="form-row-2">
+          <div class="auth-form-group">
+            <label class="auth-label">Monthly Budget (₱)</label>
+            <input class="auth-input" id="su-budget" type="number" placeholder="e.g. 2500" />
+          </div>
+          <div class="auth-form-group">
+            <label class="auth-label">Rate (₱/kWh)</label>
+            <input class="auth-input" id="su-rate" type="number" step="0.01" placeholder="9.50" />
+          </div>
+        </div>
+        <div class="auth-form-group">
+          <label class="auth-label">Electricity Provider</label>
+          <input class="auth-input" id="su-provider" type="text" placeholder="e.g. Meralco" />
+        </div>
+        <button class="auth-primary-btn" onclick="signupStep2Next()">Continue →</button>
+
+        <!-- Demo hint -->
+        <div style="margin-top:16px;background:#f9f9f9;border-radius:12px;padding:12px 14px;text-align:center;">
+          <div style="font-size:11px;color:#aaa;font-weight:700;letter-spacing:0.5px;">DEMO: Use meter code</div>
+          <div style="font-size:17px;font-weight:900;color:#F5A623;letter-spacing:3px;margin-top:4px;">VG-A1B2C3D4</div>
+        </div>
+      </div>
+
+      <!-- STEP 3: OTP -->
+      <div class="signup-step" id="signup-step3">
+        <div class="back-link" onclick="signupGoStep(2)">← Back</div>
+        <div class="auth-title">Verify your Email</div>
+        <div class="auth-desc">Step 3 of 3 · Enter the 6-digit code sent to your email</div>
+        <div style="background:#fff9ee;border:1.5px solid #F5A623;border-radius:14px;padding:14px 16px;margin-bottom:22px;display:flex;align-items:center;gap:10px;">
+          <span style="font-size:22px;">📧</span>
+          <div>
+            <div style="font-weight:800;font-size:13px;color:#1A1A1A;">Code sent to:</div>
+            <div style="font-size:13px;color:#888;font-weight:600;" id="otp-email-display">—</div>
+          </div>
+        </div>
+        <div class="otp-wrap">
+          <input class="otp-input" id="otp1" maxlength="1" type="text" inputmode="numeric" oninput="otpNext(this,'otp2')" />
+          <input class="otp-input" id="otp2" maxlength="1" type="text" inputmode="numeric" oninput="otpNext(this,'otp3')" onkeydown="otpBack(event,this,'otp1')" />
+          <input class="otp-input" id="otp3" maxlength="1" type="text" inputmode="numeric" oninput="otpNext(this,'otp4')" onkeydown="otpBack(event,this,'otp2')" />
+          <input class="otp-input" id="otp4" maxlength="1" type="text" inputmode="numeric" oninput="otpNext(this,'otp5')" onkeydown="otpBack(event,this,'otp3')" />
+          <input class="otp-input" id="otp5" maxlength="1" type="text" inputmode="numeric" oninput="otpNext(this,'otp6')" onkeydown="otpBack(event,this,'otp4')" />
+          <input class="otp-input" id="otp6" maxlength="1" type="text" inputmode="numeric" onkeydown="otpBack(event,this,'otp5')" />
+        </div>
+        <div class="otp-hint">Didn't receive a code? <span onclick="resendOtp()">Resend</span></div>
+        <div class="error-msg" id="otp-err" style="text-align:center;margin-bottom:12px;">Incorrect code. Please try again.</div>
+        <button class="auth-primary-btn" onclick="verifyOtp()">✓ Verify &amp; Create Account</button>
+        <div style="margin-top:20px;background:#f9f9f9;border-radius:12px;padding:12px 14px;text-align:center;">
+          <div style="font-size:11px;color:#aaa;font-weight:700;letter-spacing:0.5px;">DEMO: Use code</div>
+          <div style="font-size:20px;font-weight:900;color:#F5A623;letter-spacing:4px;margin-top:4px;">123456</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ MAIN APP ══ -->
+  <div id="main-app" style="display:none;">
+
+    <!-- HEADER -->
+    <div id="header">
+      <div class="logo">
+        <div class="logo-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+            <path d="M13 2L4 14h8l-1 8 9-12h-8l1-8z" fill="#F5A623"/>
+          </svg>
+        </div>
+        <div>
+          <div class="logo-text">VOLT GUARD</div>
+          <div class="logo-sub">Monitor your electricity</div>
+        </div>
+      </div>
+      <nav>
+        <button class="active" onclick="showPage('home',this)">Home</button>
+        <button onclick="showPage('device',this)">Device</button>
+        <button onclick="showPage('account',this)">Account</button>
+        <button onclick="showPage('compare',this)">Compare</button>
+        <button onclick="showPage('save',this)">Save</button>
+      </nav>
+    </div>
+
+    <!-- HOME PAGE -->
+    <div id="page-home" class="page active">
+      <div class="amber-card">
+        <div class="card-label">Right Now Using</div>
+        <div class="big-num" id="live-kw">2.1<span> kW</span></div>
+        <div class="live-badge"><div class="live-dot"></div> Live</div>
+      </div>
+      <div class="bill-card">
+        <div class="card-label">Bill Today</div>
+        <div class="big-num bill-num">₱ 42.8</div>
+        <div class="bill-sub">You Used 23.23 KW/H</div>
+      </div>
+      <div class="card">
+        <div style="font-weight:700;font-size:15px;color:#1A1A1A;margin-bottom:10px;">Budget Status</div>
+        <div style="font-size:38px;font-weight:900;color:#1A1A1A;line-height:1;">89%</div>
+        <div style="font-size:12px;color:#555;margin-bottom:12px;margin-top:2px;">of ₱ 2,500 monthly limit</div>
+        <div class="budget-bar-wrap"><div class="budget-bar"></div></div>
+        <div class="budget-bar-labels"><span>₱ 0</span><span>₱ 2,225 used</span><span>₱ 2,500</span></div>
+      </div>
+      <div class="card" style="padding:18px 16px;">
+        <div style="font-weight:800;font-size:15px;color:#1A1A1A;margin-bottom:14px;">Usage History</div>
+        <div class="tab-toggle">
+          <button class="active" id="chart-today-btn" onclick="switchChart('today')">Today</button>
+          <button id="chart-week-btn" onclick="switchChart('week')">This Week</button>
+        </div>
+        <div class="chart-wrap">
+          <svg id="usage-chart" viewBox="0 0 340 120" xmlns="http://www.w3.org/2000/svg"></svg>
+        </div>
+      </div>
+    </div>
+
+    <!-- DEVICE PAGE -->
+    <div id="page-device" class="page">
+      <div class="amber-card">
+        <div class="card-label">All Devices Using Now</div>
+        <div class="big-num"><span id="total-kw">1.68</span><span> kW</span></div>
+        <div style="font-size:13px;color:rgba(255,255,255,0.8);margin-top:6px;font-weight:600;" id="on-count-label">2 devices turned on</div>
+      </div>
+      <button class="connect-btn" onclick="openModal()">+ Connect New Device</button>
+      <div id="device-list"></div>
+    </div>
+
+    <!-- ADD DEVICE MODAL -->
+    <div class="modal-overlay" id="add-modal" onclick="handleOverlayClick(event)">
+      <div class="modal-sheet">
+        <div class="modal-header">
+          <div class="modal-title" id="modal-title">Choose Appliance Type</div>
+          <button class="modal-close" onclick="closeModal()">✕</button>
+        </div>
+        <div class="step-indicator">
+          <div class="step-dot active" id="dot1"></div>
+          <div class="step-dot" id="dot2"></div>
+        </div>
+        <div id="modal-step1">
+          <div class="type-grid" id="type-grid"></div>
+        </div>
+        <div id="modal-step2" style="display:none;">
+          <button class="modal-back-btn" onclick="goStep1()">← Back</button>
+          <div class="form-group">
+            <label class="form-label">Device Name / Label</label>
+            <input class="form-input" id="inp-name" type="text" placeholder="e.g. Living Room AC" />
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Brand</label>
+              <input class="form-input" id="inp-brand" type="text" placeholder="e.g. Carrier" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Wattage (W)</label>
+              <input class="form-input" id="inp-watts" type="number" placeholder="e.g. 1500" />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Room / Location</label>
+              <input class="form-input" id="inp-room" type="text" placeholder="e.g. Bedroom" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Daily Hours Used</label>
+              <input class="form-input" id="inp-hours" type="number" placeholder="e.g. 8" />
+            </div>
+          </div>
+          <button class="modal-add-btn" onclick="addDevice()">✚ Add Device</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- CONNECT PROMPT MODAL -->
+    <div class="modal-overlay" id="connect-prompt" onclick="if(event.target===this)closeConnectPrompt()">
+      <div class="modal-sheet" style="padding-bottom:28px;">
+        <div class="modal-header">
+          <div class="modal-title">Connect Device</div>
+          <button class="modal-close" onclick="closeConnectPrompt()">✕</button>
+        </div>
+        <div style="text-align:center;padding:10px 0 24px;">
+          <div style="font-size:52px;margin-bottom:12px;" id="cp-device-icon">❄️</div>
+          <div style="font-weight:900;font-size:18px;color:#1A1A1A;margin-bottom:6px;" id="cp-device-name">AIRCON</div>
+          <div style="font-size:13px;color:#888;font-weight:600;line-height:1.6;margin-bottom:20px;">
+            Make sure your phone and this appliance<br>are on the <strong style="color:#1A1A1A;">same Wi-Fi network</strong>.<br>The app will scan and pair automatically.
+          </div>
+          <div style="background:#f9f9f9;border-radius:14px;padding:14px 16px;margin-bottom:20px;text-align:left;border:1px solid #eee;">
+            <div style="font-weight:800;font-size:13px;color:#1A1A1A;margin-bottom:10px;">Before turning on:</div>
+            <div style="display:flex;align-items:flex-start;gap:10px;margin-bottom:8px;">
+              <div style="width:22px;height:22px;border-radius:50%;background:#F5A623;color:#fff;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0;">1</div>
+              <span style="font-size:13px;color:#555;font-weight:600;">Plug in or power on the appliance</span>
+            </div>
+            <div style="display:flex;align-items:flex-start;gap:10px;margin-bottom:8px;">
+              <div style="width:22px;height:22px;border-radius:50%;background:#F5A623;color:#fff;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0;">2</div>
+              <span style="font-size:13px;color:#555;font-weight:600;">Connect your phone to the same Wi-Fi</span>
+            </div>
+            <div style="display:flex;align-items:flex-start;gap:10px;">
+              <div style="width:22px;height:22px;border-radius:50%;background:#F5A623;color:#fff;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0;">3</div>
+              <span style="font-size:13px;color:#555;font-weight:600;">Tap "Connect &amp; Turn On" below</span>
+            </div>
+          </div>
+          <div class="cp-loading-overlay" id="cp-loading">
+            <div class="spinner-ring"></div>
+            <div class="cp-status-text" id="cp-status-text">Scanning for device...</div>
+            <div class="loading-dots"><span></span><span></span><span></span></div>
+            <div class="cp-progress-bar"><div class="cp-progress-fill" id="cp-progress"></div></div>
+            <div class="cp-status-sub" id="cp-status-sub">Please wait</div>
+          </div>
+          <div id="cp-buttons">
+            <button class="cp-connect-btn" onclick="confirmConnect()">📡 Connect &amp; Turn On</button>
+            <button onclick="closeConnectPrompt()" style="width:100%;padding:12px 0;border-radius:14px;border:1.5px solid #eee;background:#fff;color:#888;font-family:'Nunito',sans-serif;font-weight:700;font-size:14px;cursor:pointer;margin-top:8px;">Cancel</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ EDIT FIELD BOTTOM SHEET ══ -->
+    <div id="edit-field-overlay" onclick="if(event.target===this)closeEditSheet()">
+      <div id="edit-field-sheet">
+        <div class="sheet-handle"></div>
+        <div class="edit-sheet-header">
+          <div class="edit-sheet-icon-wrap" id="edit-icon-wrap"></div>
+          <div>
+            <div class="edit-sheet-title" id="edit-sheet-title">Edit Field</div>
+            <div class="edit-sheet-sub" id="edit-sheet-sub">Update your information</div>
+          </div>
+          <button class="edit-sheet-close" onclick="closeEditSheet()">✕</button>
+        </div>
+        <div class="edit-sheet-body" id="edit-sheet-body">
+          <div class="current-val-box" id="edit-current-box">
+            <div>
+              <div class="current-val-label">Current Value</div>
+              <div class="current-val-text" id="edit-current-text">—</div>
+            </div>
+          </div>
+          <label class="edit-field-label" id="edit-field-label">New Value</label>
+          <div class="edit-field-input-wrap">
+            <span class="edit-field-prefix" id="edit-prefix" style="display:none;"></span>
+            <input class="edit-field-input" id="edit-field-input" type="text" placeholder="" />
+          </div>
+          <div class="edit-field-hint" id="edit-field-hint"></div>
+          <button class="edit-save-btn" onclick="saveEditField()">Save Changes</button>
+          <button class="edit-cancel-btn" onclick="closeEditSheet()">Cancel</button>
+        </div>
+        <div class="edit-success" id="edit-success">
+          <div class="edit-success-icon">✅</div>
+          <div class="edit-success-text" id="edit-success-text">Changes Saved!</div>
+          <div class="edit-success-sub" id="edit-success-sub">Your information has been updated.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ACCOUNT PAGE -->
+    <div id="page-account" class="page">
+      <div class="acc-profile-banner">
+        <div class="acc-avatar-wrap">
+          <div class="acc-avatar">👤</div>
+          <div class="acc-edit-dot" onclick="editField('name')">✏️</div>
+        </div>
+        <div class="acc-profile-info">
+          <div class="acc-display-name" id="acc-display-name">Juan dela Cruz</div>
+          <div class="acc-email" id="acc-email-display">juan.delacruz@email.com</div>
+          <div class="acc-member-badge">⚡ Member since 2024</div>
+          <div class="meter-id-badge" id="acc-meter-badge">📟 VG-A1B2C3D4</div>
+        </div>
+      </div>
+
+      <div class="settings-section-title">General</div>
+      <div class="settings-card">
+        <div class="settings-row" onclick="editField('name')">
+          <div class="settings-row-left">
+            <div class="settings-row-icon" style="background:#fff3e0;">👤</div>
+            <div><div class="settings-row-label">Full Name</div><div class="settings-row-sub">Your display name</div></div>
+          </div>
+          <div class="settings-row-right"><span class="settings-val" id="name-val">Juan dela Cruz</span> ›</div>
+        </div>
+        <div class="settings-row" onclick="editField('email')">
+          <div class="settings-row-left">
+            <div class="settings-row-icon" style="background:#e8f4fd;">📧</div>
+            <div><div class="settings-row-label">Email Address</div><div class="settings-row-sub">Account email</div></div>
+          </div>
+          <div class="settings-row-right"><span class="settings-val" id="email-val">juan@email.com</span> ›</div>
+        </div>
+        <div class="settings-row">
+          <div class="settings-row-left">
+            <div class="settings-row-icon" style="background:#f0fff4;">📟</div>
+            <div><div class="settings-row-label">Smart Meter ID</div><div class="settings-row-sub">Your connected meter</div></div>
+          </div>
+          <div class="settings-row-right"><span class="settings-val" id="meter-val">VG-A1B2C3D4</span></div>
+        </div>
+        <div class="settings-row" onclick="editField('budget')">
+          <div class="settings-row-left">
+            <div class="settings-row-icon" style="background:#fff8e1;">💰</div>
+            <div><div class="settings-row-label">Monthly Budget</div><div class="settings-row-sub">Electricity spending limit</div></div>
+          </div>
+          <div class="settings-row-right"><span class="settings-val" id="budget-val">₱ 2,500</span> ›</div>
+        </div>
+        <div class="settings-row" onclick="editField('rate')">
+          <div class="settings-row-left">
+            <div class="settings-row-icon" style="background:#f3e5f5;">⚡</div>
+            <div><div class="settings-row-label">Electricity Rate</div><div class="settings-row-sub">Cost per kWh (Meralco)</div></div>
+          </div>
+          <div class="settings-row-right"><span class="settings-val" id="rate-val">₱ 9.50 / kWh</span> ›</div>
+        </div>
+      </div>
+
+      <div class="settings-section-title">Notifications</div>
+      <div class="settings-card">
+        <div class="settings-row">
+          <div class="settings-row-left">
+            <div class="settings-row-icon" style="background:#fce4ec;">🔔</div>
+            <div><div class="settings-row-label">Budget Alerts</div><div class="settings-row-sub">Notify when near limit</div></div>
+          </div>
+          <button class="toggle-switch on" id="tog-budget" onclick="toggleSetting('tog-budget')"></button>
+        </div>
+        <div class="settings-row">
+          <div class="settings-row-left">
+            <div class="settings-row-icon" style="background:#e8f5e9;">📊</div>
+            <div><div class="settings-row-label">Daily Summary</div><div class="settings-row-sub">End-of-day usage report</div></div>
+          </div>
+          <button class="toggle-switch on" id="tog-daily" onclick="toggleSetting('tog-daily')"></button>
+        </div>
+        <div class="settings-row">
+          <div class="settings-row-left">
+            <div class="settings-row-icon" style="background:#e3f2fd;">⚠️</div>
+            <div><div class="settings-row-label">High Usage Warning</div><div class="settings-row-sub">Alert when usage spikes</div></div>
+          </div>
+          <button class="toggle-switch" id="tog-spike" onclick="toggleSetting('tog-spike')"></button>
+        </div>
+      </div>
+
+      <div class="settings-section-title">Preferences</div>
+      <div class="settings-card">
+        <div class="settings-row" onclick="cycleLang()">
+          <div class="settings-row-left">
+            <div class="settings-row-icon" style="background:#f1f8e9;">🌐</div>
+            <div><div class="settings-row-label">Language</div><div class="settings-row-sub">App display language</div></div>
+          </div>
+          <div class="settings-row-right"><span class="settings-val" id="lang-val">English</span> ›</div>
+        </div>
+      </div>
+
+      <div class="settings-section-title">App Info</div>
+      <div class="settings-card">
+        <div class="settings-row">
+          <div class="settings-row-left">
+            <div class="settings-row-icon" style="background:#fff3e0;">📱</div>
+            <div><div class="settings-row-label">App Version</div></div>
+          </div>
+          <div class="settings-row-right"><span class="settings-val">v1.0.0</span></div>
+        </div>
+        <div class="settings-row" onclick="alert('Privacy policy opened.')">
+          <div class="settings-row-left">
+            <div class="settings-row-icon" style="background:#e8f4fd;">🔒</div>
+            <div><div class="settings-row-label">Privacy Policy</div></div>
+          </div>
+          <div class="settings-row-right">›</div>
+        </div>
+        <div class="settings-row" onclick="alert('Terms of use opened.')">
+          <div class="settings-row-left">
+            <div class="settings-row-icon" style="background:#f3e5f5;">📄</div>
+            <div><div class="settings-row-label">Terms of Use</div></div>
+          </div>
+          <div class="settings-row-right">›</div>
+        </div>
+      </div>
+
+      <button class="signout-btn" onclick="doSignOut()">🚪 Sign Out</button>
+    </div>
+
+    <!-- COMPARE PAGE -->
+    <div id="page-compare" class="page">
+      <div class="compare-title">Compare your usage</div>
+      <div class="compare-card up">
+        <div class="compare-period">🔴 vs Yesterday</div>
+        <div class="compare-delta"><div class="compare-arrow up">↑</div><div class="compare-pct">8.5%</div></div>
+        <div class="compare-sub">Using more than yesterday</div>
+        <div class="mini-bars">
+          <div class="mini-bar-wrap"><div class="mini-bar-label">PREVIOUS</div><div class="mini-bar-bg"><div class="mini-bar-fill" style="width:100%"></div></div></div>
+          <div class="mini-bar-wrap"><div class="mini-bar-label">CURRENT</div><div class="mini-bar-bg"><div class="mini-bar-fill up" style="width:100%"></div></div></div>
+        </div>
+      </div>
+      <div class="compare-card down">
+        <div class="compare-period">🟢 vs Last Week</div>
+        <div class="compare-delta"><div class="compare-arrow down">↓</div><div class="compare-pct">4.2%</div></div>
+        <div class="compare-sub">Using less than last week</div>
+        <div class="mini-bars">
+          <div class="mini-bar-wrap"><div class="mini-bar-label">PREVIOUS</div><div class="mini-bar-bg"><div class="mini-bar-fill" style="width:100%"></div></div></div>
+          <div class="mini-bar-wrap"><div class="mini-bar-label">CURRENT</div><div class="mini-bar-bg"><div class="mini-bar-fill down" style="width:95.8%"></div></div></div>
+        </div>
+      </div>
+      <div class="compare-card down">
+        <div class="compare-period">🟢 vs Last Month</div>
+        <div class="compare-delta"><div class="compare-arrow down">↓</div><div class="compare-pct">12.1%</div></div>
+        <div class="compare-sub">Using less than last month</div>
+        <div class="mini-bars">
+          <div class="mini-bar-wrap"><div class="mini-bar-label">PREVIOUS</div><div class="mini-bar-bg"><div class="mini-bar-fill" style="width:100%"></div></div></div>
+          <div class="mini-bar-wrap"><div class="mini-bar-label">CURRENT</div><div class="mini-bar-bg"><div class="mini-bar-fill down" style="width:87.9%"></div></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SAVE PAGE -->
+    <div id="page-save" class="page">
+      <div class="save-section-title">Ways to Save Money</div>
+      <div class="tips-wrap" id="tips-list"></div>
+      <div class="savings-banner">
+        <div class="banner-label">You could Save up to:</div>
+        <div class="banner-amount" id="savings-total">₱500!</div>
+        <div class="banner-sub" id="savings-sub">Follow these tips each month to save on your monthly expenses!</div>
+      </div>
+    </div>
+
+  </div><!-- /main-app -->
+</div><!-- /app -->
+
+<script>
+// ── AUTH STATE ────────────────────────────────────────────────────────────────
+let currentUser = null;
+
+function showLogin(){
+  document.getElementById('screen-signup').classList.remove('active');
+  document.getElementById('screen-login').classList.add('active');
+}
+function showSignup(){
+  document.getElementById('screen-login').classList.remove('active');
+  signupGoStep(1);
+  document.getElementById('screen-signup').classList.add('active');
+}
+
+// ── METER CODE FORMAT ─────────────────────────────────────────────────────────
+function formatMeterCode(input) {
+  let val = input.value.toUpperCase().replace(/[^A-Z0-9\-]/g, '');
+  // Auto-insert VG- prefix
+  if (val.length > 0 && !val.startsWith('VG')) {
+    if (val.startsWith('V') && val.length === 1) {
+      // keep typing
+    } else if (!val.includes('-')) {
+      val = 'VG-' + val.replace(/^VG/,'');
+    }
+  }
+  if (val === 'V') val = 'V';
+  else if (val.length >= 2 && !val.startsWith('VG-')) {
+    if (val.startsWith('VG') && val[2] !== '-') {
+      val = 'VG-' + val.slice(2);
+    }
+  }
+  input.value = val.slice(0, 11);
+}
+
+// ── LOGIN with Loading ────────────────────────────────────────────────────────
+function doLogin(){
+  const email = document.getElementById('login-email').value.trim();
+  const pass  = document.getElementById('login-pass').value.trim();
+  let ok = true;
+  document.getElementById('login-email-err').classList.remove('show');
+  document.getElementById('login-pass-err').classList.remove('show');
+  document.getElementById('login-email').classList.remove('error');
+  document.getElementById('login-pass').classList.remove('error');
+  if(!email || !/\S+@\S+\.\S+/.test(email)){ document.getElementById('login-email-err').classList.add('show'); document.getElementById('login-email').classList.add('error'); ok=false; }
+  if(!pass){ document.getElementById('login-pass-err').classList.add('show'); document.getElementById('login-pass').classList.add('error'); ok=false; }
+  if(!ok) return;
+  currentUser = { name:'Juan dela Cruz', email, meterId:'VG-A1B2C3D4' };
+  showLoginLoading(() => {
+    enterApp();
+  });
+}
+
+// ── LOGIN LOADING SEQUENCE ─────────────────────────────────────────────────────
+function showLoginLoading(callback) {
+  const screen = document.getElementById('login-loading-screen');
+  const statusEl = document.getElementById('ll-status-text');
+  const progressEl = document.getElementById('ll-progress');
+
+  // Hide login, show loading
+  document.getElementById('screen-login').classList.remove('active');
+  screen.classList.add('active');
+
+  // Reset progress
+  progressEl.style.transition = 'none';
+  progressEl.style.width = '0%';
+
+  const steps = [
+    { text: 'Connecting to meter...', progress: 20, delay: 0 },
+    { text: 'Authenticating account...', progress: 50, delay: 700 },
+    { text: 'Syncing live data...', progress: 80, delay: 1400 },
+    { text: 'Almost ready!', progress: 100, delay: 2000 },
+  ];
+
+  steps.forEach(({ text, progress, delay }) => {
+    setTimeout(() => {
+      statusEl.textContent = text;
+      progressEl.style.transition = 'width 0.5s ease';
+      progressEl.style.width = progress + '%';
+    }, delay);
+  });
+
+  setTimeout(() => {
+    screen.classList.remove('active');
+    callback();
+  }, 2600);
+}
+
+// ── SIGNUP ─────────────────────────────────────────────────────────────────
+let signupData = {};
+function signupGoStep(n){
+  document.querySelectorAll('.signup-step').forEach(s=>s.classList.remove('active'));
+  document.getElementById('signup-step'+n).classList.add('active');
+}
+function signupStep1Next(){
+  const fname=document.getElementById('su-fname').value.trim();
+  const lname=document.getElementById('su-lname').value.trim();
+  const email=document.getElementById('su-email').value.trim();
+  const pass =document.getElementById('su-pass').value;
+  const pass2=document.getElementById('su-pass2').value;
+  ['su-email-err','su-pass-err','su-pass2-err'].forEach(id=>document.getElementById(id).classList.remove('show'));
+  ['su-email','su-pass','su-pass2'].forEach(id=>document.getElementById(id).classList.remove('error'));
+  let ok=true;
+  if(!email||!/\S+@\S+\.\S+/.test(email)){document.getElementById('su-email-err').classList.add('show');document.getElementById('su-email').classList.add('error');ok=false;}
+  if(pass.length<8){document.getElementById('su-pass-err').classList.add('show');document.getElementById('su-pass').classList.add('error');ok=false;}
+  if(pass!==pass2){document.getElementById('su-pass2-err').classList.add('show');document.getElementById('su-pass2').classList.add('error');ok=false;}
+  if(!ok)return;
+  signupData.name=(fname+' '+lname).trim()||'User';
+  signupData.email=email;
+  signupGoStep(2);
+}
+function signupStep2Next(){
+  // Validate meter code
+  const meterCode = document.getElementById('su-meter-code').value.trim().toUpperCase();
+  const meterErrEl = document.getElementById('su-meter-err');
+  const meterInput = document.getElementById('su-meter-code');
+  meterErrEl.classList.remove('show');
+  meterInput.classList.remove('error');
+
+  // Must match pattern VG-XXXXXXXX (8 chars after VG-)
+  const meterPattern = /^VG-[A-Z0-9]{8}$/;
+  if (!meterPattern.test(meterCode)) {
+    meterErrEl.classList.add('show');
+    meterInput.classList.add('error');
+    meterInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return;
+  }
+
+  signupData.meterId  = meterCode;
+  signupData.address  = document.getElementById('su-address').value.trim();
+  signupData.budget   = document.getElementById('su-budget').value||'2500';
+  signupData.rate     = document.getElementById('su-rate').value||'9.50';
+  signupData.provider = document.getElementById('su-provider').value.trim()||'Meralco';
+  document.getElementById('otp-email-display').textContent=signupData.email;
+  ['otp1','otp2','otp3','otp4','otp5','otp6'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('otp-err').classList.remove('show');
+  signupGoStep(3);
+  setTimeout(()=>document.getElementById('otp1').focus(),200);
+}
+function otpNext(el,nextId){ el.value=el.value.replace(/[^0-9]/g,''); if(el.value.length===1&&nextId) document.getElementById(nextId).focus(); }
+function otpBack(e,el,prevId){ if(e.key==='Backspace'&&el.value===''&&prevId) document.getElementById(prevId).focus(); }
+function resendOtp(){
+  ['otp1','otp2','otp3','otp4','otp5','otp6'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('otp-err').classList.remove('show');
+  document.getElementById('otp1').focus();
+  alert('A new code has been sent! (Demo code: 123456)');
+}
+function verifyOtp(){
+  const code=['otp1','otp2','otp3','otp4','otp5','otp6'].map(id=>document.getElementById(id).value).join('');
+  if(code==='123456'){
+    const meterId = signupData.meterId || 'VG-A1B2C3D4';
+    currentUser={name:signupData.name, email:signupData.email, meterId};
+
+    // Update account display
+    document.getElementById('acc-display-name').textContent=currentUser.name;
+    document.getElementById('acc-email-display').textContent=currentUser.email;
+    document.getElementById('name-val').textContent=currentUser.name;
+    document.getElementById('email-val').textContent=currentUser.email;
+    document.getElementById('meter-val').textContent=meterId;
+    document.getElementById('acc-meter-badge').textContent='📟 '+meterId;
+    if(signupData.budget) document.getElementById('budget-val').textContent='₱ '+Number(signupData.budget).toLocaleString();
+    if(signupData.rate) document.getElementById('rate-val').textContent='₱ '+parseFloat(signupData.rate).toFixed(2)+' / kWh';
+
+    // Show loading then enter app
+    document.getElementById('screen-signup').classList.remove('active');
+    showLoginLoading(() => {
+      enterApp();
+    });
+  } else {
+    document.getElementById('otp-err').classList.add('show');
+    ['otp1','otp2','otp3','otp4','otp5','otp6'].forEach(id=>{
+      const el=document.getElementById(id); el.value=''; el.style.borderColor='#E84040';
+      setTimeout(()=>el.style.borderColor='',1200);
+    });
+    document.getElementById('otp1').focus();
+  }
+}
+function enterApp(){
+  document.getElementById('screen-login').classList.remove('active');
+  document.getElementById('screen-signup').classList.remove('active');
+  document.getElementById('login-loading-screen').classList.remove('active');
+  document.getElementById('main-app').style.display='block';
+  drawChart('today'); renderDevices(); renderTips(); startLiveKw();
+}
+function doSignOut(){
+  currentUser=null;
+  document.getElementById('main-app').style.display='none';
+  document.getElementById('login-email').value='';
+  document.getElementById('login-pass').value='';
+  ['login-email-err','login-pass-err'].forEach(id=>document.getElementById(id).classList.remove('show'));
+  ['login-email','login-pass'].forEach(id=>document.getElementById(id).classList.remove('error'));
+  document.getElementById('screen-login').classList.add('active');
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-home').classList.add('active');
+  document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+  document.querySelector('nav button').classList.add('active');
+}
+
+// ── PAGE NAV ──────────────────────────────────────────────────────────────────
+function showPage(id,btn){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  btn.classList.add('active');
+}
+
+// ── CHART ─────────────────────────────────────────────────────────────────────
+const chartData={
+  today:{vals:[1.2,1.0,0.8,1.5,2.2,3.8,4.1,5.3,4.8,3.5,2.9,2.1],labels:['12AM','3AM','6AM','9AM','12PM','3PM','6PM','9PM','Now']},
+  week: {vals:[18,22,19,25,21,28,23],labels:['Mon','Tue','Wed','Thu','Fri','Sat','Sun']},
+};
+function drawChart(mode){
+  const {vals,labels}=chartData[mode];
+  const svg=document.getElementById('usage-chart');
+  const W=340,H=100,pad=12;
+  const maxV=Math.max(...vals)+1;
+  const xs=vals.map((_,i)=>pad+(i/(vals.length-1))*(W-pad*2));
+  const ys=vals.map(v=>H-(v/maxV)*(H-14)-6);
+  const linePts=xs.map((x,i)=>`${x},${ys[i]}`).join(' L ');
+  const areaPts=`M ${xs[0]},${ys[0]} L ${linePts.replace(/^[^ ]+ /,'')} L ${xs[xs.length-1]},${H+2} L ${xs[0]},${H+2} Z`;
+  const linePath=`M ${xs[0]},${ys[0]} L ${linePts.replace(/^[^ ]+ /,'')}`;
+  const gridLines=[0,2,4,6,8].map(v=>{const y=H-(v/maxV)*(H-14)-6;return `<line x1="${pad}" y1="${y}" x2="${W-pad}" y2="${y}" stroke="#E8E0D0" stroke-width="1"/><text x="${pad-4}" y="${y+4}" font-size="9" fill="#AAA" text-anchor="end">${v}</text>`;}).join('');
+  const labelEls=labels.map((l,i)=>{const xi=pad+(i/(labels.length-1))*(W-pad*2);return `<text x="${xi}" y="${H+18}" font-size="9" fill="#AAA" text-anchor="middle">${l}</text>`;}).join('');
+  const dots=xs.map((x,i)=>`<circle cx="${x}" cy="${ys[i]}" r="3.5" fill="#F5A623" stroke="#fff" stroke-width="1.5"/>`).join('');
+  svg.setAttribute('viewBox',`0 0 ${W} ${H+22}`);
+  svg.innerHTML=`<defs><linearGradient id="ag" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#F5A623" stop-opacity="0.35"/><stop offset="100%" stop-color="#F5A623" stop-opacity="0.02"/></linearGradient></defs>${gridLines}<path d="${areaPts}" fill="url(#ag)"/><path d="${linePath}" fill="none" stroke="#F5A623" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>${dots}${labelEls}`;
+}
+function switchChart(mode){
+  document.getElementById('chart-today-btn').classList.toggle('active',mode==='today');
+  document.getElementById('chart-week-btn').classList.toggle('active',mode==='week');
+  drawChart(mode);
+}
+
+// ── DEVICES ───────────────────────────────────────────────────────────────────
+const APPLIANCE_TYPES=[
+  {key:'ac',icon:'❄️',name:'Air Conditioner',watts:1500},
+  {key:'fridge',icon:'🧊',name:'Refrigerator',watts:180},
+  {key:'tv',icon:'📺',name:'Television',watts:120},
+  {key:'washer',icon:'🫧',name:'Washing Machine',watts:500},
+  {key:'bulb',icon:'💡',name:'Smart Bulb',watts:9},
+  {key:'fan',icon:'🌀',name:'Electric Fan',watts:60},
+  {key:'heater',icon:'🔥',name:'Water Heater',watts:2000},
+  {key:'laptop',icon:'💻',name:'Laptop / PC',watts:150},
+];
+let devices=[
+  {id:1,name:'AIRCON',brand:'Carrier',icon:'❄️',room:'Bedroom',watts:1500,hours:8,kwh:12.27,cost:600,on:true},
+  {id:2,name:'REFRIGERATOR',brand:'Samsung',icon:'🧊',room:'Kitchen',watts:180,hours:24,kwh:4.32,cost:186,on:true},
+  {id:3,name:'TV',brand:'LG',icon:'📺',room:'Living',watts:120,hours:6,kwh:2.88,cost:95,on:false},
+  {id:4,name:'WASHER',brand:'Whirlpool',icon:'🫧',room:'Utility',watts:500,hours:2,kwh:2.0,cost:68,on:false},
+];
+let nextId=5,selectedType=null;
+function renderTypeGrid(){
+  document.getElementById('type-grid').innerHTML=APPLIANCE_TYPES.map(t=>`
+    <div class="type-card ${selectedType===t.key?'chosen':''}" onclick="selectType('${t.key}')">
+      <div class="tc-icon">${t.icon}</div>
+      <div class="tc-name">${t.name}</div>
+      <div class="tc-watts">~${t.watts}W</div>
+    </div>`).join('');
+}
+function selectType(key){
+  selectedType=key;
+  const t=APPLIANCE_TYPES.find(x=>x.key===key);
+  document.getElementById('inp-name').value=t.name;
+  document.getElementById('inp-watts').value=t.watts;
+  document.getElementById('inp-brand').value='';
+  document.getElementById('inp-room').value='';
+  document.getElementById('inp-hours').value='';
+  goStep2();
+}
+function goStep1(){
+  document.getElementById('modal-step1').style.display='';
+  document.getElementById('modal-step2').style.display='none';
+  document.getElementById('modal-title').textContent='Choose Appliance Type';
+  document.getElementById('dot1').classList.add('active');
+  document.getElementById('dot2').classList.remove('active');
+}
+function goStep2(){
+  document.getElementById('modal-step1').style.display='none';
+  document.getElementById('modal-step2').style.display='';
+  document.getElementById('modal-title').textContent='Device Details';
+  document.getElementById('dot1').classList.remove('active');
+  document.getElementById('dot2').classList.add('active');
+}
+function openModal(){selectedType=null;goStep1();renderTypeGrid();document.getElementById('add-modal').classList.add('open');}
+function closeModal(){document.getElementById('add-modal').classList.remove('open');}
+function handleOverlayClick(e){if(e.target===document.getElementById('add-modal'))closeModal();}
+function addDevice(){
+  if(!selectedType)return;
+  const t=APPLIANCE_TYPES.find(x=>x.key===selectedType);
+  const name=document.getElementById('inp-name').value.trim()||t.name;
+  const brand=document.getElementById('inp-brand').value.trim()||'—';
+  const watts=parseInt(document.getElementById('inp-watts').value)||t.watts;
+  const room=document.getElementById('inp-room').value.trim()||'Home';
+  const hours=parseFloat(document.getElementById('inp-hours').value)||4;
+  const kwh=parseFloat((watts*hours/1000).toFixed(2));
+  const cost=Math.round(kwh*9.5);
+  devices.push({id:nextId++,name:name.toUpperCase(),brand,icon:t.icon,room,watts,hours,kwh,cost,on:true});
+  closeModal(); renderDevices();
+}
+function renderDevices(){
+  const list=document.getElementById('device-list');
+  list.innerHTML=devices.map(d=>`
+    <div class="device-card ${d.on?'on':''}" id="dc-${d.id}">
+      <div class="device-card-top">
+        <div class="device-name-row">
+          <div class="device-icon">${d.icon}</div>
+          <div><div class="device-name">${d.name}</div><div class="device-brand">${d.brand} · ${d.room}</div></div>
+        </div>
+        <div class="card-right">
+          <div class="status-badge ${d.on?'on':'off'}" id="badge-${d.id}">${d.on?'ON':'OFF'}</div>
+          <button class="delete-btn" onclick="deleteDevice(${d.id})">🗑</button>
+        </div>
+      </div>
+      <div class="device-stats" id="stats-${d.id}">
+        <div class="stat-box"><div class="stat-label">Using Now</div><div class="stat-val">${d.watts} W</div></div>
+        <div class="stat-box"><div class="stat-label">Today's Usage</div><div class="stat-val">${d.kwh} kWh</div></div>
+        <div class="stat-box"><div class="stat-label">Today's Cost</div><div class="stat-val">₱${d.cost}</div></div>
+      </div>
+      <button class="toggle-btn" onclick="toggleDevice(${d.id})">${d.on?'Turn Off':'Turn On'}</button>
+    </div>`).join('');
+  updateTotals();
+}
+function toggleDevice(id){
+  const d=devices.find(x=>x.id===id);
+  if(!d.on){openConnectPrompt(id);return;}
+  d.on=false;
+  const card=document.getElementById('dc-'+id);
+  const badge=document.getElementById('badge-'+id);
+  const btn=card.querySelector('.toggle-btn');
+  card.classList.remove('on'); badge.className='status-badge off'; badge.textContent='OFF'; btn.textContent='Turn On';
+  updateTotals();
+}
+let pendingDeviceId=null;
+function openConnectPrompt(id){
+  pendingDeviceId=id;
+  const d=devices.find(x=>x.id===id);
+  document.getElementById('cp-device-name').textContent=d.name;
+  document.getElementById('cp-device-icon').textContent=d.icon;
+  document.getElementById('connect-prompt').classList.add('open');
+}
+function confirmConnect(){
+  if(!pendingDeviceId)return;
+  document.getElementById('cp-buttons').style.display='none';
+  document.getElementById('cp-loading').classList.add('show');
+  setTimeout(()=>{document.getElementById('cp-progress').style.width='100%';},50);
+  const msgs=[['Scanning for device...','Looking on your network'],['Device found!','Establishing connection'],['Pairing successful ✓','Turning on now...']];
+  msgs.forEach(([main,sub],i)=>{
+    setTimeout(()=>{document.getElementById('cp-status-text').textContent=main;document.getElementById('cp-status-sub').textContent=sub;},i*680);
+  });
+  setTimeout(()=>{
+    const d=devices.find(x=>x.id===pendingDeviceId);
+    d.on=true; closeConnectPrompt(); renderDevices();
+  },2100);
+}
+function closeConnectPrompt(){
+  document.getElementById('connect-prompt').classList.remove('open');
+  setTimeout(()=>{
+    document.getElementById('cp-buttons').style.display='';
+    document.getElementById('cp-loading').classList.remove('show');
+    document.getElementById('cp-progress').style.width='0%';
+    document.getElementById('cp-status-text').textContent='Scanning for device...';
+    document.getElementById('cp-status-sub').textContent='Please wait';
+  },300);
+  pendingDeviceId=null;
+}
+function deleteDevice(id){
+  const card=document.getElementById('dc-'+id);
+  card.style.transition='all 0.25s ease'; card.style.opacity='0'; card.style.transform='translateX(30px)';
+  setTimeout(()=>{devices=devices.filter(x=>x.id!==id);renderDevices();},250);
+}
+function updateTotals(){
+  const on=devices.filter(d=>d.on);
+  const kw=on.reduce((s,d)=>s+d.watts,0)/1000;
+  document.getElementById('total-kw').textContent=kw.toFixed(2);
+  document.getElementById('on-count-label').textContent=`${on.length} device${on.length!==1?'s':''} turned on`;
+}
+
+// ── ACCOUNT SETTINGS ──────────────────────────────────────────────────────────
+function toggleSetting(id){document.getElementById(id).classList.toggle('on');}
+const langs=['English','Filipino','Cebuano'];
+let langIdx=0;
+function cycleLang(){langIdx=(langIdx+1)%langs.length;document.getElementById('lang-val').textContent=langs[langIdx];}
+
+// ── EDIT FIELD BOTTOM SHEET ───────────────────────────────────────────────────
+const fieldConfig = {
+  name: {
+    icon: '👤', iconBg: '#fff3e0',
+    title: 'Edit Full Name', sub: 'Your display name in the app',
+    label: 'New Full Name', type: 'text',
+    placeholder: 'e.g. Juan dela Cruz',
+    hint: '', prefix: false,
+    getCurrent: () => document.getElementById('name-val').textContent,
+    apply: (val) => {
+      document.getElementById('name-val').textContent = val;
+      document.getElementById('acc-display-name').textContent = val;
+    },
+    successText: 'Name Updated!', successSub: 'Your display name has been changed.'
+  },
+  email: {
+    icon: '📧', iconBg: '#e8f4fd',
+    title: 'Edit Email Address', sub: 'Your account login email',
+    label: 'New Email Address', type: 'email',
+    placeholder: 'e.g. juan@email.com',
+    hint: 'You may need to verify the new email.',
+    prefix: false,
+    getCurrent: () => document.getElementById('email-val').textContent,
+    apply: (val) => {
+      document.getElementById('email-val').textContent = val;
+      document.getElementById('acc-email-display').textContent = val;
+    },
+    successText: 'Email Updated!', successSub: 'Your account email has been changed.'
+  },
+  budget: {
+    icon: '💰', iconBg: '#fff8e1',
+    title: 'Edit Monthly Budget', sub: 'Your electricity spending limit',
+    label: 'Budget Amount', type: 'number',
+    placeholder: 'e.g. 2500',
+    hint: 'Enter your monthly electricity budget in Philippine Peso.',
+    prefix: '₱',
+    getCurrent: () => document.getElementById('budget-val').textContent,
+    apply: (val) => {
+      document.getElementById('budget-val').textContent = '₱ ' + Number(val).toLocaleString();
+    },
+    successText: 'Budget Updated!', successSub: 'Your monthly budget limit has been saved.'
+  },
+  rate: {
+    icon: '⚡', iconBg: '#f3e5f5',
+    title: 'Edit Electricity Rate', sub: 'Cost per kilowatt-hour',
+    label: 'Rate per kWh', type: 'number',
+    placeholder: 'e.g. 9.50',
+    hint: 'Check your Meralco bill for the current rate per kWh.',
+    prefix: '₱',
+    getCurrent: () => document.getElementById('rate-val').textContent,
+    apply: (val) => {
+      document.getElementById('rate-val').textContent = '₱ ' + parseFloat(val).toFixed(2) + ' / kWh';
+    },
+    successText: 'Rate Updated!', successSub: 'Your electricity rate has been saved.'
+  }
+};
+
+let activeEditField = null;
+function editField(field) {
+  activeEditField = field;
+  const cfg = fieldConfig[field];
+  const iconWrap = document.getElementById('edit-icon-wrap');
+  iconWrap.style.background = cfg.iconBg;
+  iconWrap.textContent = cfg.icon;
+  document.getElementById('edit-sheet-title').textContent = cfg.title;
+  document.getElementById('edit-sheet-sub').textContent = cfg.sub;
+  document.getElementById('edit-current-text').textContent = cfg.getCurrent();
+  document.getElementById('edit-field-label').textContent = cfg.label;
+  const input = document.getElementById('edit-field-input');
+  input.type = cfg.type;
+  input.placeholder = cfg.placeholder;
+  input.value = '';
+  const prefix = document.getElementById('edit-prefix');
+  if (cfg.prefix) {
+    prefix.textContent = cfg.prefix;
+    prefix.style.display = '';
+    input.classList.add('has-prefix');
+  } else {
+    prefix.style.display = 'none';
+    input.classList.remove('has-prefix');
+  }
+  document.getElementById('edit-field-hint').textContent = cfg.hint || '';
+  document.getElementById('edit-sheet-body').style.display = '';
+  document.getElementById('edit-success').classList.remove('show');
+  document.getElementById('edit-field-overlay').classList.add('open');
+  setTimeout(() => input.focus(), 350);
+}
+function saveEditField() {
+  const cfg = fieldConfig[activeEditField];
+  const input = document.getElementById('edit-field-input');
+  const val = input.value.trim();
+  if (!val) {
+    input.style.borderColor = '#E84040';
+    input.style.boxShadow = '0 0 0 4px rgba(232,64,64,0.12)';
+    input.placeholder = 'This field cannot be empty';
+    setTimeout(() => {
+      input.style.borderColor = '';
+      input.style.boxShadow = '';
+      input.placeholder = cfg.placeholder;
+    }, 1500);
+    return;
+  }
+  cfg.apply(val);
+  document.getElementById('edit-sheet-body').style.display = 'none';
+  document.getElementById('edit-success-text').textContent = cfg.successText;
+  document.getElementById('edit-success-sub').textContent = cfg.successSub;
+  document.getElementById('edit-success').classList.add('show');
+  setTimeout(() => closeEditSheet(), 1400);
+}
+function closeEditSheet() {
+  document.getElementById('edit-field-overlay').classList.remove('open');
+  activeEditField = null;
+  setTimeout(() => {
+    document.getElementById('edit-sheet-body').style.display = '';
+    document.getElementById('edit-success').classList.remove('show');
+  }, 300);
+}
+
+// ── SAVE TIPS ─────────────────────────────────────────────────────────────────
+const tips=[
+  {emoji:'❄️',title:'Optimize AC Temperature',desc:'Set your AC to 24°C or Lower',save:50},
+  {emoji:'🔌',title:'Unplug Idle Devices',desc:'Reduce standby power consumption',save:80},
+  {emoji:'🌙',title:'Use Off-Peak Hours',desc:'Do laundry after 10PM for lower rates',save:120},
+  {emoji:'💡',title:'Upgrade to LED Lights',desc:'Replace all bulbs with LED equivalents',save:200},
+];
+const appliedTips=new Set();
+function renderTips(){
+  const list=document.getElementById('tips-list');
+  list.innerHTML=tips.map((t,i)=>`
+    <div class="tip-card ${appliedTips.has(i)?'applied':''}" id="tip-${i}">
+      <div class="tip-inner">
+        <div class="tip-emoji">${t.emoji}</div>
+        <div class="tip-body">
+          <div class="tip-title">${t.title}</div>
+          <div class="tip-desc">${t.desc}</div>
+          <button class="tip-btn ${appliedTips.has(i)?'applied':''}" onclick="toggleTip(${i})">
+            ${appliedTips.has(i)?'✓ Applied':'Save ₱'+t.save+'/month'}
+          </button>
+        </div>
+      </div>
+    </div>`).join('');
+  updateSavings();
+}
+function toggleTip(i){appliedTips.has(i)?appliedTips.delete(i):appliedTips.add(i);renderTips();}
+function updateSavings(){
+  const total=[...appliedTips].reduce((s,i)=>s+tips[i].save,0);
+  document.getElementById('savings-total').textContent='₱'+Math.max(500,total)+'!';
+  document.getElementById('savings-sub').textContent=appliedTips.size>0?`You've applied ${appliedTips.size} tip${appliedTips.size>1?'s':''}. Keep going!`:'Follow these tips each month to save on your monthly expenses!';
+}
+
+// ── LIVE KW ───────────────────────────────────────────────────────────────────
+let liveKwInterval=null;
+function startLiveKw(){
+  if(liveKwInterval) clearInterval(liveKwInterval);
+  liveKwInterval=setInterval(()=>{
+    const v=(2.0+Math.random()*0.3).toFixed(1);
+    const el=document.getElementById('live-kw');
+    if(el) el.innerHTML=`${v}<span> kW</span>`;
+  },3000);
+}
+
+// ── HIDE HEADER ON SCROLL ─────────────────────────────────────────────────────
+let lastScrollY=0;
+const scrollTarget=document.getElementById('app');
+scrollTarget.addEventListener('scroll',()=>{
+  const header=document.getElementById('header');
+  if(!header)return;
+  const current=scrollTarget.scrollTop;
+  if(current>lastScrollY&&current>60){header.classList.add('hidden');}
+  else{header.classList.remove('hidden');}
+  lastScrollY=current;
+});
+</script>
+</body>
+</html>
